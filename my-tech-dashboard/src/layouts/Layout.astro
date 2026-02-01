@@ -1,0 +1,39 @@
+---
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="ja" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="description" content="Personal Tech Dashboard - Your daily tech information hub" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+  </head>
+  <body class="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+      <header class="mb-8">
+        <h1 class="text-4xl font-bold text-white mb-2 bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-600">
+          Personal Tech Dashboard
+        </h1>
+        <p class="text-slate-300">あなたのための技術情報ハブ</p>
+      </header>
+      <main>
+        <slot />
+      </main>
+      <footer class="mt-12 text-center text-slate-400 text-sm">
+        <p>Powered by Astro + React + Tailwind CSS</p>
+      </footer>
+    </div>
+  </body>
+</html>
+
+<style is:global>
+  @import '../styles/global.css';
+</style>

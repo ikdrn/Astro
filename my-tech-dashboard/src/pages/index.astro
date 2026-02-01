@@ -1,0 +1,190 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Card from '../components/Card.astro';
+import BookmarkButton from '../components/BookmarkButton';
+import { format } from 'date-fns';
+
+// Server-side data fetching
+
+// 1. Hacker News - Top 5 Stories
+let hackerNewsStories: any[] = [];
+try {
+  const topStoriesRes = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json');
+  const topStoryIds = await topStoriesRes.json();
+  const top5Ids = topStoryIds.slice(0, 5);
+
+  const storyPromises = top5Ids.map(async (id: number) => {
+    const res = await fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`);
+    return res.json();
+  });
+
+  hackerNewsStories = await Promise.all(storyPromises);
+} catch (error) {
+  console.error('Failed to fetch Hacker News:', error);
+  hackerNewsStories = [];
+}
+
+// 2. Weather - Tokyo
+let weather: any = null;
+try {
+  const weatherRes = await fetch(
+    'https://api.open-meteo.com/v1/forecast?latitude=35.6895&longitude=139.6917&current_weather=true'
+  );
+  const weatherData = await weatherRes.json();
+  weather = weatherData.current_weather;
+} catch (error) {
+  console.error('Failed to fetch weather:', error);
+}
+
+// 3. Mock Tech News (ZennやQiitaの記事を模したもの)
+const mockTechNews = [
+  {
+    id: 1,
+    title: 'Next.js 15の新機能まとめ - パフォーマンスが大幅向上',
+    url: 'https://zenn.dev/example/nextjs-15',
+    site: 'Zenn',
+    author: 'tech_writer',
+    publishedAt: '2026-01-30',
+  },
+  {
+    id: 2,
+    title: 'TypeScript 5.5で追加される型推論の改善について',
+    url: 'https://qiita.com/example/typescript-55',
+    site: 'Qiita',
+    author: 'ts_expert',
+    publishedAt: '2026-01-29',
+  },
+  {
+    id: 3,
+    title: 'Tailwind CSS v4 Beta - CSS-in-JSからの移行ガイド',
+    url: 'https://zenn.dev/example/tailwind-v4',
+    site: 'Zenn',
+    author: 'css_master',
+    publishedAt: '2026-01-28',
+  },
+  {
+    id: 4,
+    title: 'React Server Componentsの実践的な使い方',
+    url: 'https://qiita.com/example/rsc-guide',
+    site: 'Qiita',
+    author: 'react_dev',
+    publishedAt: '2026-01-27',
+  },
+  {
+    id: 5,
+    title: 'Astro 5.0リリース - SSRパフォーマンスが2倍に',
+    url: 'https://zenn.dev/example/astro-5',
+    site: 'Zenn',
+    author: 'astro_fan',
+    publishedAt: '2026-01-26',
+  },
+];
+
+// Weather icon helper
+const getWeatherEmoji = (code: number) => {
+  if (code === 0) return '☀️';
+  if (code <= 3) return '⛅';
+  if (code <= 67) return '🌧️';
+  if (code <= 77) return '❄️';
+  if (code <= 82) return '🌦️';
+  return '🌩️';
+};
+---
+
+<Layout title="Personal Tech Dashboard">
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-auto">
+
+    <!-- Weather Card -->
+    <Card title="🌤️ 東京の天気" className="lg:col-span-1">
+      {weather ? (
+        <div class="space-y-2">
+          <div class="flex items-center gap-3">
+            <span class="text-5xl">{getWeatherEmoji(weather.weathercode)}</span>
+            <div>
+              <p class="text-4xl font-bold text-white">{weather.temperature}°C</p>
+              <p class="text-slate-400 text-sm">風速: {weather.windspeed} km/h</p>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 mt-3">
+            更新: {format(new Date(), 'yyyy-MM-dd HH:mm')}
+          </p>
+        </div>
+      ) : (
+        <p class="text-slate-400">天気情報を取得できませんでした</p>
+      )}
+    </Card>
+
+    <!-- Hacker News Card -->
+    <Card title="🔥 Hacker News" className="lg:col-span-2">
+      {hackerNewsStories.length > 0 ? (
+        <div class="space-y-3">
+          {hackerNewsStories.map((story, index) => (
+            <div key={story.id} class="flex items-start justify-between gap-3 p-3 rounded-lg bg-slate-900/30 hover:bg-slate-900/50 transition-colors">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-purple-400 font-bold text-sm">#{index + 1}</span>
+                  <a
+                    href={story.url || `https://news.ycombinator.com/item?id=${story.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-white hover:text-purple-400 transition-colors font-medium text-sm line-clamp-2"
+                  >
+                    {story.title}
+                  </a>
+                </div>
+                <p class="text-xs text-slate-500">
+                  {story.score} points | {story.descendants || 0} comments
+                </p>
+              </div>
+              <BookmarkButton
+                client:visible
+                title={story.title}
+                url={story.url || `https://news.ycombinator.com/item?id=${story.id}`}
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p class="text-slate-400">ニュースを取得できませんでした</p>
+      )}
+    </Card>
+
+    <!-- Tech News Card (Zenn/Qiita Mock) -->
+    <Card title="📰 技術記事" className="lg:col-span-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {mockTechNews.map((article) => (
+          <div key={article.id} class="p-4 rounded-lg bg-slate-900/30 hover:bg-slate-900/50 transition-colors border border-slate-700/30">
+            <div class="flex items-start justify-between mb-2">
+              <span class={`px-2 py-0.5 rounded text-xs font-medium ${
+                article.site === 'Zenn'
+                  ? 'bg-blue-500/20 text-blue-400'
+                  : 'bg-green-500/20 text-green-400'
+              }`}>
+                {article.site}
+              </span>
+              <BookmarkButton
+                client:visible
+                title={article.title}
+                url={article.url}
+              />
+            </div>
+            <a
+              href={article.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-white hover:text-purple-400 transition-colors font-medium text-sm line-clamp-2 mb-2 block"
+            >
+              {article.title}
+            </a>
+            <div class="flex items-center gap-2 text-xs text-slate-500">
+              <span>@{article.author}</span>
+              <span>•</span>
+              <span>{article.publishedAt}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+
+  </div>
+</Layout>
